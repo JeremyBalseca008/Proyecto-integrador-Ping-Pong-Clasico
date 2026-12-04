@@ -1,70 +1,209 @@
-import threading
-import time
-from server import iniciar_servidor
-from client import iniciar_cliente
+import pygame
+from game_logic import crear_estado, validar_jugada, procesar_ronda, obtener_resultado
+
+# Colores para identificar jugadores y mensajes.
+BLANCO = (255, 255, 255)
+NEGRO = (25, 25, 25)
+AZUL = (35, 100, 170)
+NARANJA = (185, 90, 0)
+VERDE = (35, 105, 65)
+ROJO = (180, 35, 35)
+GRIS = (235, 235, 235)
+COLORES = [AZUL, NARANJA]
 
 
-# Configuracion de la conexion
-def pedir_puerto():
+# Escribe un texto centrado en la pantalla.
+def texto(pantalla, mensaje, y, tamano=24, color=NEGRO):
+    fuente = pygame.font.SysFont("Arial", tamano)
+    imagen = fuente.render(mensaje, True, color)
+    pantalla.blit(imagen, (300 - imagen.get_width() // 2, y))
+
+
+# Dibuja el marcador, las zonas y las dos paletas.
+def dibujar(pantalla, estado, ataque="C", defensa="C", atacante=1):
+    pantalla.fill(GRIS)
+    texto(pantalla, "PING PONG", 10, 30)
+    texto(pantalla, "J1: " + str(estado["puntos"][0]) +
+          "        J2: " + str(estado["puntos"][1]), 48, 30)
+    texto(pantalla, "Rondas: " + str(estado["rondas"]) + "/20", 84, 20)
+    pygame.draw.rect(pantalla, VERDE, (50, 115, 500, 210))
+    pygame.draw.line(pantalla, BLANCO, (300, 115), (300, 325), 2)
+    for y in [185, 255]:
+        pygame.draw.line(pantalla, BLANCO, (50, y), (550, y))
+    zonas = {"I": 150, "C": 220, "D": 290}
+    for letra in zonas:
+        texto(pantalla, letra, zonas[letra] - 25, 16, BLANCO)
+
+    # Las paletas muestran las elecciones al terminar la ronda.
+    if atacante == 1:
+        y1 = zonas[ataque]
+        y2 = zonas[defensa]
+    else:
+        y1 = zonas[defensa]
+        y2 = zonas[ataque]
+    pygame.draw.rect(pantalla, (135, 206, 250), (65, y1 - 20, 14, 40))
+    pygame.draw.rect(pantalla, (255, 165, 0), (521, y2 - 20, 14, 40))
+    pygame.draw.circle(pantalla, BLANCO, (300, zonas[ataque]), 8)
+    texto(pantalla, "I = Izquierda    C = Centro    D = Derecha", 332, 20)
+
+
+# Lee texto desde la ventana. Enter confirma y Escape cancela.
+def pedir_texto(pantalla, pregunta, estado=None, oculto=False, inicial="", aviso="", color=NEGRO):
+    entrada = inicial
+    reloj = pygame.time.Clock()
     while True:
-        texto = input("Puerto (por defecto 5000): ")
-        if texto == "":
-            return 5000
-        if texto.isdigit():
-            puerto = int(texto)
-            if puerto >= 1024 and puerto <= 65535:
-                return puerto
-        print("Puerto invalido. Escribe un numero entre 1024 y 65535.")
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                raise SystemExit
+            if evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_ESCAPE:
+                    return None
+                elif evento.key == pygame.K_RETURN:
+                    return entrada
+                elif evento.key == pygame.K_BACKSPACE:
+                    entrada = entrada[:-1]
+                elif evento.unicode.isprintable() and len(entrada) < 40:
+                    entrada += evento.unicode
 
-
-def pedir_ip():
-    while True:
-        ip = input("IP del servidor (por defecto 127.0.0.1): ")
-        if ip == "":
-            return "127.0.0.1"
-        partes = ip.split(".")
-        valida = len(partes) == 4
-        for p in partes:
-            if not p.isdigit() or int(p) > 255:
-                valida = False
-        if valida:
-            return ip
-        print("IP invalida. Ejemplo: 192.168.1.10")
-
-
-# Menu principal (RF-01)
-def mostrar_menu():
-    print()
-    print("===== PING PONG =====")
-    print("1. Crear partida (servidor)")
-    print("2. Unirse a una partida")
-    print("3. Salir")
-
-
-def main():
-    opcion = ""
-    while opcion != "3":
-        mostrar_menu()
-        opcion = input("Elige una opcion: ")
-
-        if opcion == "1":
-            puerto = pedir_puerto()
-            hilo = threading.Thread(target=iniciar_servidor, args=(puerto,), daemon=True)
-            hilo.start()
-            time.sleep(1)
-            print("Controles: W/S o flechas. Gana quien llegue a 5 puntos.")
-            iniciar_cliente("127.0.0.1", puerto)
-        elif opcion == "2":
-            ip = pedir_ip()
-            puerto = pedir_puerto()
-            print("Controles: W/S o flechas. Gana quien llegue a 5 puntos.")
-            iniciar_cliente(ip, puerto)
-        elif opcion == "3":
-            print("Hasta luego!")
+        if estado is None:
+            pantalla.fill(GRIS)
+            texto(pantalla, "PING PONG - Conexion", 30, 30)
         else:
-            print("Opcion invalida. Elige 1, 2 o 3.")
+            dibujar(pantalla, estado)
+        texto(pantalla, pregunta, 360, 24, color)
+        pygame.draw.rect(pantalla, BLANCO, (100, 394, 400, 35))
+        pygame.draw.rect(pantalla, NEGRO, (100, 394, 400, 35), 1)
+        if oculto:
+            texto(pantalla, "*" * len(entrada), 400, 20)
+        else:
+            texto(pantalla, entrada, 400, 20)
+        texto(pantalla, aviso, 437, 20, ROJO)
+        texto(pantalla, "Enter: confirmar     Esc: volver", 475, 18)
+        pygame.display.flip()
+        reloj.tick(30)
 
 
-# Inicio del programa
+# DF2: repite la pregunta hasta recibir una jugada valida.
+def pedir_jugada(pantalla, estado, jugador, rol):
+    aviso = ""
+    while True:
+        pregunta = "Jugador " + str(jugador) + " - " + rol + " (I/C/D)"
+        jugada = pedir_texto(pantalla, pregunta, estado, True, "", aviso,
+                            COLORES[jugador - 1])
+        if jugada is None:
+            return None
+        valida, aviso = validar_jugada(jugada)
+        if valida:
+            return jugada.upper()
+
+
+# Muestra una ronda, un resultado o un aviso de conexion.
+def mostrar_aviso(pantalla, mensaje, estado=None, ataque="C", defensa="C", atacante=1, color=NEGRO):
+    if estado is None:
+        pantalla.fill(GRIS)
+        texto(pantalla, "PING PONG", 35, 30)
+    else:
+        dibujar(pantalla, estado, ataque, defensa, atacante)
+    texto(pantalla, mensaje, 365, 23, color)
+    texto(pantalla, "Enter: continuar     Esc: volver", 450, 20)
+    pygame.display.flip()
+    reloj = pygame.time.Clock()
+    while True:
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                raise SystemExit
+            if evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_RETURN:
+                    return True
+                if evento.key == pygame.K_ESCAPE:
+                    return False
+        reloj.tick(30)
+
+
+# DF1: los jugadores se turnan hasta terminar la partida.
+def jugar_local(pantalla):
+    estado = crear_estado()
+    while obtener_resultado(estado) == "Continua":
+        atacante = estado["turno"]
+        ataque = pedir_jugada(pantalla, estado, atacante, "Ataque")
+        if ataque is None:
+            return
+        defensa = pedir_jugada(pantalla, estado, 3 - atacante, "Defensa")
+        if defensa is None:
+            return
+        mensaje = procesar_ronda(estado, ataque, defensa)
+        if not mostrar_aviso(pantalla, mensaje, estado, ataque, defensa, atacante, VERDE):
+            return
+    mostrar_aviso(pantalla, obtener_resultado(estado), estado, ataque, defensa, atacante, VERDE)
+
+
+# Menu grafico: se puede seleccionar con el raton o con 1, 2, 3 y 4.
+def mostrar_menu(pantalla):
+    opciones = ["1. Jugar local", "2. Crear partida en red", "3. Unirse a partida en red", "4. Salir"]
+    colores = [AZUL, VERDE, NARANJA, (90, 90, 90)]
+    botones = []
+    for i in range(4):
+        botones.append(pygame.Rect(120, 115 + i * 65, 360, 48))
+    reloj = pygame.time.Clock()
+    while True:
+        pantalla.fill(GRIS)
+        texto(pantalla, "PING PONG", 30, 42)
+        texto(pantalla, "Elige una opcion", 83, 22)
+        for i in range(4):
+            pygame.draw.rect(pantalla, colores[i], botones[i])
+            texto(pantalla, opciones[i], 125 + i * 65, 24, BLANCO)
+        texto(pantalla, "Gana con 5 puntos. Maximo 20 rondas.", 405, 21)
+        texto(pantalla, "Proyecto integrador - UIDE", 453, 20)
+        pygame.display.flip()
+        for evento in pygame.event.get():
+            if evento.type == pygame.QUIT:
+                return "4"
+            if evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_ESCAPE:
+                    return "4"
+                if evento.unicode in ["1", "2", "3", "4"]:
+                    return evento.unicode
+            if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                for i in range(4):
+                    if botones[i].collidepoint(evento.pos):
+                        return str(i + 1)
+        reloj.tick(30)
+
+
+# Dibuja un mensaje antes de esperar datos por la red.
+def mostrar_espera(pantalla, mensaje, estado=None):
+    if estado is None:
+        pantalla.fill(GRIS)
+        texto(pantalla, "Modo en red", 80, 32)
+    else:
+        dibujar(pantalla, estado)
+    texto(pantalla, mensaje, 365, 20)
+    pygame.display.flip()
+
+
+# Inicia Pygame y mantiene activo el menu principal.
+def main():
+    pygame.init()
+    pantalla = pygame.display.set_mode((600, 510))
+    pygame.display.set_caption("Ping Pong")
+    try:
+        while True:
+            opcion = mostrar_menu(pantalla)
+            if opcion == "1":
+                jugar_local(pantalla)
+            elif opcion == "2":
+                from server import iniciar_servidor
+                iniciar_servidor(pantalla)
+            elif opcion == "3":
+                from client import iniciar_cliente
+                ip = pedir_texto(pantalla, "IP del servidor", inicial="127.0.0.1")
+                if ip is not None:
+                    iniciar_cliente(ip or "127.0.0.1", pantalla)
+            elif opcion == "4":
+                break
+    finally:
+        pygame.quit()
+
+
 if __name__ == "__main__":
     main()

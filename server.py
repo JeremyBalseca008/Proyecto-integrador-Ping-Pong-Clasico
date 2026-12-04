@@ -1,73 +1,67 @@
 import socket
-import threading
-import time
-from game_logic import Juego, estado_a_texto
+from game_logic import crear_estado, validar_jugada, procesar_ronda, obtener_resultado
+from juego import pedir_jugada, mostrar_aviso, mostrar_espera, VERDE, ROJO
 
 
-# Recepcion de movimientos
-def recibir_movimientos(conexion, jugador, movimientos):
+# Envia mensajes de texto separados por saltos de linea.
+def enviar(conexion, texto):
+    conexion.sendall((texto + "\n").encode())
+
+
+# El jugador 1 usa la ventana local; el jugador 2 usa la red.
+def pedir_movimiento(conexion, archivo, pantalla, estado, jugador, rol):
+    if jugador == 1:
+        jugada = pedir_jugada(pantalla, estado, jugador, rol)
+        if jugada is None:
+            raise EOFError("Partida cancelada.")
+        return jugada
     while True:
-        try:
-            datos = conexion.recv(16).decode()
-        except:
-            break
-        if datos == "":
-            break
-        letra = datos[-1]
-        if letra == "U":
-            movimientos[jugador] = -1
-        elif letra == "D":
-            movimientos[jugador] = 1
-        else:
-            movimientos[jugador] = 0
+        enviar(conexion, "P|" + rol)
+        mostrar_espera(pantalla, "Esperando al Jugador 2...", estado)
+        linea = archivo.readline()
+        if linea == "":
+            raise EOFError("Jugador desconectado.")
+        jugada = linea.rstrip("\r\n")
+        valida, mensaje = validar_jugada(jugada)
+        if valida:
+            return jugada.upper()
+        enviar(conexion, "M|" + mensaje)
 
 
-# Conexion de los jugadores
-def iniciar_servidor(puerto):
-    servidor = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    servidor.bind(("0.0.0.0", puerto))
-    servidor.listen(2)
-    print("Servidor listo en el puerto", puerto, "- esperando jugadores...")
-
-    conexiones = {}
-    for numero in (1, 2):
-        conexion, direccion = servidor.accept()
-        print("Jugador", numero, "conectado desde", direccion[0])
-        conexion.sendall((str(numero) + "\n").encode())
-        conexiones[numero] = conexion
-
-    juego = Juego()
-    movimientos = {1: 0, 2: 0}
-
-    for numero in (1, 2):
-        hilo = threading.Thread(target=recibir_movimientos,
-                                args=(conexiones[numero], numero, movimientos),
-                                daemon=True)
-        hilo.start()
-
-    # Ciclo de la partida
-    while not juego.terminado:
-        juego.mover_paleta(1, movimientos[1])
-        juego.mover_paleta(2, movimientos[2])
-        juego.actualizar()
-
-        mensaje = (estado_a_texto(juego) + "\n").encode()
-        try:
-            conexiones[1].sendall(mensaje)
-            conexiones[2].sendall(mensaje)
-        except:
-            print("Un jugador se desconecto. Fin de la partida.")
-            break
-        time.sleep(1 / 60)
-
-    # Cierre de conexiones
-    print("Partida terminada. Ganador: jugador", juego.ganador)
-    time.sleep(1)
-    for numero in (1, 2):
-        conexiones[numero].close()
-    servidor.close()
+# Ejecuta las mismas reglas del modo local, sin repetir la logica.
+def jugar_red(conexion, archivo, pantalla):
+    estado = crear_estado()
+    while obtener_resultado(estado) == "Continua":
+        atacante = estado["turno"]
+        ataque = pedir_movimiento(conexion, archivo, pantalla, estado, atacante, "Ataque")
+        defensa = pedir_movimiento(conexion, archivo, pantalla, estado, 3 - atacante, "Defensa")
+        mensaje = procesar_ronda(estado, ataque, defensa)
+        # Se envia el marcador y las elecciones como texto separado por |.
+        datos = [estado["puntos"][0], estado["puntos"][1], estado["turno"],
+                 estado["rondas"], ataque, defensa, atacante, mensaje]
+        texto = "S"
+        for dato in datos:
+            texto += "|" + str(dato)
+        enviar(conexion, texto)
+        if not mostrar_aviso(pantalla, mensaje, estado, ataque, defensa, atacante, VERDE):
+            raise EOFError("Partida cancelada.")
+    resultado = obtener_resultado(estado)
+    enviar(conexion, "F|" + resultado)
+    mostrar_aviso(pantalla, resultado, estado, ataque, defensa, atacante, VERDE)
 
 
-if __name__ == "__main__":
-    iniciar_servidor(5000)
+# Abre el servidor TCP en el puerto 5000 y espera un cliente.
+def iniciar_servidor(pantalla):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
+            servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            servidor.bind(("0.0.0.0", 5000))
+            servidor.listen(1)
+            servidor.settimeout(120)
+            mostrar_espera(pantalla, "Esperando conexion (puerto 5000)...")
+            conexion, direccion = servidor.accept()
+            with conexion, conexion.makefile("r", encoding="utf-8") as archivo:
+                conexion.settimeout(180)
+                jugar_red(conexion, archivo, pantalla)
+    except (OSError, EOFError) as error:
+        mostrar_aviso(pantalla, "Conexion cerrada o cancelada.", color=ROJO)

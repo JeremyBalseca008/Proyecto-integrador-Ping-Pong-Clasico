@@ -1,122 +1,55 @@
-# Configuracion del juego
-ANCHO = 800
-ALTO = 500
-
-ANCHO_PALETA = 15
-ALTO_PALETA = 90
-TAMANO_PELOTA = 15
-VELOCIDAD_PALETA = 7
-
+# Reglas del juego
 PUNTOS_PARA_GANAR = 5
-
-X_PALETA1 = 20
-X_PALETA2 = ANCHO - 20 - ANCHO_PALETA
+MAX_RONDAS = 20
 
 
-# Logica de la partida
-class Juego:
-    def __init__(self):
-        self.paleta1_y = ALTO // 2 - ALTO_PALETA // 2
-        self.paleta2_y = ALTO // 2 - ALTO_PALETA // 2
-        self.puntos1 = 0
-        self.puntos2 = 0
-        self.terminado = False
-        self.ganador = 0
-        self.pelota_x = 0
-        self.pelota_y = 0
-        self.vel_x = 0
-        self.vel_y = 0
-        self.reiniciar_pelota(1)
-
-    # Saque de la pelota (RF-06)
-    def reiniciar_pelota(self, direccion):
-        self.pelota_x = ANCHO // 2 - TAMANO_PELOTA // 2
-        self.pelota_y = ALTO // 2 - TAMANO_PELOTA // 2
-        self.vel_x = 5 * direccion
-        self.vel_y = 4
-
-    # Movimiento y limites de las paletas (RF-02 y RF-03)
-    def mover_paleta(self, jugador, direccion):
-        cambio = direccion * VELOCIDAD_PALETA
-        if jugador == 1:
-            self.paleta1_y = self.paleta1_y + cambio
-            self.paleta1_y = self.limitar(self.paleta1_y)
-        else:
-            self.paleta2_y = self.paleta2_y + cambio
-            self.paleta2_y = self.limitar(self.paleta2_y)
-
-    def limitar(self, y):
-        if y < 0:
-            y = 0
-        if y > ALTO - ALTO_PALETA:
-            y = ALTO - ALTO_PALETA
-        return y
-
-    # Movimiento y rebotes de la pelota (RF-04)
-    def actualizar(self):
-        if self.terminado:
-            return
-
-        self.pelota_x = self.pelota_x + self.vel_x
-        self.pelota_y = self.pelota_y + self.vel_y
-
-        if self.pelota_y <= 0:
-            self.pelota_y = 0
-            self.vel_y = -self.vel_y
-        if self.pelota_y >= ALTO - TAMANO_PELOTA:
-            self.pelota_y = ALTO - TAMANO_PELOTA
-            self.vel_y = -self.vel_y
-
-        if self.vel_x < 0:
-            if (self.pelota_x <= X_PALETA1 + ANCHO_PALETA
-                    and self.pelota_x + TAMANO_PELOTA >= X_PALETA1
-                    and self.pelota_y + TAMANO_PELOTA >= self.paleta1_y
-                    and self.pelota_y <= self.paleta1_y + ALTO_PALETA):
-                self.vel_x = -self.vel_x
-                self.pelota_x = X_PALETA1 + ANCHO_PALETA
-
-        if self.vel_x > 0:
-            if (self.pelota_x + TAMANO_PELOTA >= X_PALETA2
-                    and self.pelota_x <= X_PALETA2 + ANCHO_PALETA
-                    and self.pelota_y + TAMANO_PELOTA >= self.paleta2_y
-                    and self.pelota_y <= self.paleta2_y + ALTO_PALETA):
-                self.vel_x = -self.vel_x
-                self.pelota_x = X_PALETA2 - TAMANO_PELOTA
-
-        # Marcador (RF-05)
-        if self.pelota_x < 0:
-            self.puntos2 = self.puntos2 + 1
-            self.reiniciar_pelota(1)
-
-        if self.pelota_x > ANCHO:
-            self.puntos1 = self.puntos1 + 1
-            self.reiniciar_pelota(-1)
-
-        self.revisar_fin()
-
-    # Fin de la partida (RF-07 y RF-08)
-    def revisar_fin(self):
-        if self.puntos1 >= PUNTOS_PARA_GANAR:
-            self.terminado = True
-            self.ganador = 1
-        if self.puntos2 >= PUNTOS_PARA_GANAR:
-            self.terminado = True
-            self.ganador = 2
+# Crea un diccionario con los datos de la partida.
+def crear_estado():
+    return {"puntos": [0, 0], "turno": 1, "rondas": 0}
 
 
-# Datos de la partida para la red
-def estado_a_texto(juego):
-    datos = [juego.pelota_x, juego.pelota_y, juego.paleta1_y, juego.paleta2_y,
-             juego.puntos1, juego.puntos2, int(juego.terminado), juego.ganador]
-    texto = ""
-    for d in datos:
-        texto = texto + str(int(d)) + ","
-    return texto[:-1]
+# DF2: comprueba el formato y las opciones permitidas.
+def validar_jugada(jugada):
+    if len(jugada) != 1:
+        return False, "Escribe una sola letra."
+    if jugada.upper() not in ["I", "C", "D"]:
+        return False, "Solo se permite I, C o D."
+    return True, "Jugada valida."
 
 
-def texto_a_estado(texto):
-    partes = texto.split(",")
-    numeros = []
-    for p in partes:
-        numeros.append(int(p))
-    return numeros
+# DF3: decide si la partida termina o continua.
+def obtener_resultado(estado):
+    p1 = estado["puntos"][0]
+    p2 = estado["puntos"][1]
+    if p1 < PUNTOS_PARA_GANAR and p2 < PUNTOS_PARA_GANAR and estado["rondas"] < MAX_RONDAS:
+        return "Continua"
+    elif p1 > p2:
+        return "Gana el Jugador 1"
+    elif p2 > p1:
+        return "Gana el Jugador 2"
+    else:
+        return "Empate"
+
+
+# DF1: procesa las dos jugadas de una ronda.
+def procesar_ronda(estado, ataque, defensa):
+    if obtener_resultado(estado) != "Continua":
+        return "La partida ya termino."
+
+    for jugada in [ataque, defensa]:
+        valida, mensaje = validar_jugada(jugada)
+        if not valida:
+            return mensaje
+
+    atacante = estado["turno"]
+    if ataque.upper() != defensa.upper():
+        # Los indices de la lista empiezan en cero.
+        estado["puntos"][atacante - 1] += 1
+        mensaje = "Punto para el Jugador " + str(atacante)
+    else:
+        mensaje = "Pelota devuelta. Sin punto."
+
+    estado["rondas"] += 1
+    # Si el atacante es 1, pasa a 2; si es 2, pasa a 1.
+    estado["turno"] = 3 - atacante
+    return mensaje

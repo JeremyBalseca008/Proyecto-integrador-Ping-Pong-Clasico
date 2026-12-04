@@ -1,8 +1,8 @@
-# Ping Pong clásico
+# Ping Pong clásico — Fase 4: Desarrollo
 
 Proyecto integrador de primer nivel · Lógica de Programación · UIDE · Paralelo C
 
-Videojuego de Ping Pong para dos jugadores desarrollado en Python. Cada jugador controla una paleta y debe evitar que la pelota salga por su lado de la cancha. Gana quien alcanza cinco puntos. El diseño inicial por turnos evolucionó hacia una partida gráfica en tiempo real mediante Pygame y una arquitectura cliente-servidor TCP en red LAN.
+Ping Pong por turnos para dos jugadores, desarrollado en Python con una interfaz gráfica sencilla en Pygame. Tiene un modo local y un modo multijugador mediante sockets TCP.
 
 ## Integrantes
 
@@ -12,112 +12,139 @@ Videojuego de Ping Pong para dos jugadores desarrollado en Python. Cada jugador 
 
 ## Cómo ejecutarlo
 
-Requiere Python 3, pip y un entorno gráfico. Desde la carpeta del repositorio, instalar Pygame y ejecutar el menú:
+Se necesita Python 3 y Pygame. Abrir la terminal en la carpeta del proyecto y ejecutar:
 
 ```bash
 python -m pip install -r requirements.txt
 python juego.py
 ```
 
-Para ejecutar por separado el archivo de lógica:
+El menú aparece en una ventana gráfica. Se puede seleccionar una opción con el ratón o con las teclas 1, 2, 3 y 4.
 
-```bash
-python game_logic.py
-```
+### Modo local
 
-En la versión actual, este segundo comando carga las definiciones de la clase Juego y las funciones auxiliares, pero no inicia una demostración interactiva de DF2 y DF3. La lógica se utiliza al ejecutar una partida desde el menú.
+1. Seleccionar **Jugar local**.
+2. El atacante escribe `I` (izquierda), `C` (centro) o `D` (derecha) y presiona Enter.
+3. El defensor elige una de las mismas zonas. Las entradas se ocultan con asteriscos.
+4. Se muestra el resultado de la ronda y el marcador. Presionar Enter para continuar.
+5. Al terminar, presionar Enter para volver al menú. Escape permite cancelar una partida o regresar al menú.
 
-En Ubuntu se puede utilizar `python3` en lugar de `python`. Si el sistema requiere un entorno virtual, crearlo con `python3 -m venv .venv`, activarlo con `source .venv/bin/activate` e instalar las dependencias.
+Si las zonas coinciden, la pelota es devuelta y nadie suma puntos. Si son diferentes, el atacante suma un punto. Los roles se alternan después de cada ronda válida. Gana quien llegue a cinco puntos; si se completan veinte rondas, gana quien tenga más puntos o se declara empate si tienen la misma puntuación. Una entrada inválida no modifica el marcador ni consume rondas.
 
-### Cómo jugar
+### Modo multijugador
 
-1. Jugador 1: ejecutar `python juego.py`, seleccionar **Crear partida** y elegir el puerto (5000 por defecto).
-2. Jugador 2: ejecutar `python juego.py`, seleccionar **Unirse a una partida** e introducir la dirección IPv4 del servidor y el mismo puerto.
-3. Ambos jugadores pueden utilizar W o flecha arriba para subir la paleta, y S o flecha abajo para bajarla.
+1. En el primer equipo, ejecutar `python juego.py` y elegir **Crear partida en red**.
+2. En el segundo equipo, ejecutar el mismo programa, elegir **Unirse a partida en red** e introducir la IP del primer equipo.
+3. Jugar usando los mismos controles del modo local. El servidor procesa las jugadas y envía el marcador y los resultados al cliente.
 
-Los equipos deben tener conectividad entre sí. La IP del servidor se puede consultar con `ipconfig` en Windows o `hostname -I` en Ubuntu. Para una prueba en un mismo equipo, abrir dos terminales y utilizar la IP `127.0.0.1`. Cada ventana recibe las entradas del teclado cuando tiene el foco; no es un modo local con teclado compartido.
+Para probar en una sola computadora, abrir dos instancias y utilizar `127.0.0.1`. Para jugar en LAN, ambos equipos deben tener conectividad y permitir el puerto TCP 5000 en el cortafuegos. La IP se puede consultar con `ipconfig` en Windows o `hostname -I` en Linux. Utilizar una red de confianza.
+
+La ventana puede quedar sin responder durante una espera de red, ya que no se utilizan hilos. Los límites de espera son 120 segundos para aceptar una conexión, 10 para conectar y 180 para recibir datos.
 
 ## Estructura del repositorio
 
-| Archivo | Qué hace | Estado |
-|---|---|---|
-| [`juego.py`](juego.py) | Menú que se repite hasta Salir, valida la IP y el puerto, permite crear o unirse a una partida. | Implementado |
-| [`game_logic.py`](game_logic.py) | Movimiento, límites de las paletas, rebotes, marcador y fin de la partida (DF2 y DF3 adaptados). | Implementado para el juego gráfico; demostración independiente de Fase 3 no incluida |
-| [`server.py`](server.py) | Servidor TCP: acepta dos conexiones, recibe movimientos y sincroniza la partida. | Implementado (avance de Fase 4) |
-| [`client.py`](client.py) | Cliente TCP: lee el teclado, recibe el estado y dibuja la partida mediante Pygame. | Implementado (avance de Fase 4) |
-| [`diseno/`](diseno/) | Diagramas RAPTOR y arquitectura de la Fase 2. | Subido |
-| [`requirements.txt`](requirements.txt) | Dependencia de Pygame. | Incluido |
-| [`LICENSE`](LICENSE) | Licencia MIT. | Incluido |
-| `.gitignore` | Excluye archivos temporales y otros archivos generados durante el desarrollo. | Incluido |
-| `README.md` | Documentación y créditos del proyecto. | Incluido |
-
-### Diagramas de la Fase 2
-
-- [DF1_partida.rap](diseno/DF1_partida.rap)
-- [DF2_validacion.rap](diseno/DF2_validacion.rap)
-- [DF3_fin.rap](diseno/DF3_fin.rap)
-- [arquitectura.drawio](diseno/arquitectura.drawio)
-
-## Del diseño al código
-
-| Diagrama de la Fase 2 | Archivo y líneas | Qué cambió al traducirlo |
-|---|---|---|
-| DF1 Partida completa (solo el menú) | [`juego.py`, líneas 35–70](juego.py#L35-L70) | El Loop de RAPTOR pasó a un while y las decisiones a if, elif y else. El menú Jugar/Salir se amplió a Crear partida, Unirse y Salir. |
-| DF2 Validación de la jugada | [`game_logic.py`, líneas 38–53](game_logic.py#L38-L53); [`server.py`, líneas 7–22](server.py#L7-L22); [`client.py`, líneas 54–64](client.py#L54-L64) | Las entradas I, C y D del prototipo se sustituyeron por movimientos del teclado. Las condiciones if mantienen las paletas dentro de la cancha y el servidor interpreta los mensajes U, D y N. No se conserva el ciclo independiente de validación por formato y reglas del DF2 original. |
-| DF3 Fin de la partida | [`game_logic.py`, línea 10](game_logic.py#L10) y [líneas 97–104](game_logic.py#L97-L104); [`client.py`, líneas 76–86](client.py#L76-L86) | Las decisiones del diagrama se traducen a condiciones if sobre el marcador. Se cambió el límite de dos a cinco puntos. El juego termina con la victoria de un jugador y continúa si ninguno alcanza cinco; no existe una condición explícita de empate en la implementación actual. |
-
-### Evolución del diseño
-
-Los diagramas originales se conservan como evidencia de la Fase 2. El diseño utilizaba turnos, entradas I, C y D y el puerto 5555. La versión actual utiliza movimiento continuo, mensajes U (subir), D (bajar) y N (sin movimiento), y el puerto 5000 por defecto, que se puede configurar.
-
-El ciclo completo de la partida se encuentra en [`server.py`, líneas 49–62](server.py#L49-L62), y el movimiento, rebote y puntuación en [`game_logic.py`, líneas 55–95](game_logic.py#L55-L95). El servidor actualiza el estado y los clientes representan la cancha y el marcador en una ventana de 800 × 500 píxeles.
-
-**Alcance de Fase 3:** el repositorio contiene avances de Fase 4, como la partida completa, la interfaz gráfica y los sockets. Para cumplir literalmente con la consigna de Fase 3, falta la demostración independiente de DF2 que repite una jugada inválida y la de DF3 que distingue los cuatro resultados, incluido el empate. El juego gráfico actual se conserva sin modificaciones.
-
-### Casos de verificación
-
-| Caso | Comportamiento esperado según el código |
+| Archivo | Qué hace |
 |---|---|
-| Opción 9 en el menú | Mensaje de error y repetición del menú. |
-| Puerto fuera de 1024–65535 | Se vuelve a solicitar. |
-| Paleta en el borde | Permanece dentro de la cancha. |
-| Marcador 5–3 | Gana el Jugador 1. |
-| Marcador 3–5 | Gana el Jugador 2. |
-| Marcador 4–4 | La partida continúa. |
-| Marcador artificial 5–5 | El código actual asigna la victoria a J2; no hay rama de empate. |
-| Dos clientes conectados | Reciben el estado enviado por el servidor. |
+| [`juego.py`](juego.py) | Menú, interfaz de Pygame, entrada de jugadas y partida local. |
+| [`game_logic.py`](game_logic.py) | Estado, validación, puntuación y resultado; sin `input` ni `print`. |
+| [`server.py`](server.py) | Servidor TCP que recibe jugadas y aplica las mismas funciones de lógica. |
+| [`client.py`](client.py) | Cliente TCP que envía jugadas y muestra resultados. |
+| [`diseno/`](diseno/) | Diagramas originales de RAPTOR y arquitectura de red. |
+| `requirements.txt` | Dependencia de Pygame. |
+| `.gitignore` | Archivos que Git debe ignorar. |
+| `LICENSE` | Licencia MIT. |
 
-La revisión anterior registró comprobaciones de lógica y conexión TCP local sin interfaz gráfica. Estos casos documentan el comportamiento esperado y no acreditan por sí solos una prueba gráfica de Pygame ni una prueba entre dos equipos físicos de la LAN.
+## Funciones y diagramas de la Fase 2
 
-## Video explicativo
+| Función | Archivo | Recibe | Devuelve | Diagrama de la Fase 2 |
+|---|---|---|---|---|
+| `crear_estado()` | `game_logic.py` | Sin parámetros | Diccionario con puntos, turno y rondas | DF1 |
+| `validar_jugada()` | `game_logic.py` | Jugada (texto) | Tupla: booleano y mensaje | DF2 |
+| `obtener_resultado()` | `game_logic.py` | Estado | Texto: continuación, victoria de J1 o J2, o empate | DF3 |
+| `procesar_ronda()` | `game_logic.py` | Estado, ataque y defensa | Mensaje; actualiza el diccionario si la ronda es válida | DF1, DF2, DF3 |
+| `texto()` | `juego.py` | Pantalla, mensaje, posición Y, tamaño y color | Nada; dibuja texto | DF1 (interfaz) |
+| `dibujar()` | `juego.py` | Pantalla, estado, ataque, defensa y atacante | Nada; dibuja la cancha y el marcador | DF1 (interfaz) |
+| `pedir_texto()` | `juego.py` | Pantalla, pregunta, estado, oculto, inicial, aviso y color | Texto o `None` al cancelar | DF2 (entrada) |
+| `pedir_jugada()` | `juego.py` | Pantalla, estado, jugador y rol | Jugada válida o `None` al cancelar | DF2 |
+| `mostrar_aviso()` | `juego.py` | Pantalla, mensaje, estado, ataque, defensa, atacante y color | `True` para continuar o `False` para volver | DF1, DF3 |
+| `jugar_local()` | `juego.py` | Pantalla | Nada; ejecuta la partida local | DF1 |
+| `mostrar_menu()` | `juego.py` | Pantalla | Opción elegida (texto) | DF1 |
+| `mostrar_espera()` | `juego.py` | Pantalla, mensaje y estado opcional | Nada; dibuja un aviso | Arquitectura de red |
+| `main()` | `juego.py` | Sin parámetros | Nada; controla el menú principal | DF1 |
+| `enviar()` | `server.py` | Conexión y texto | Nada; envía los datos | Arquitectura de red |
+| `pedir_movimiento()` | `server.py` | Conexión, archivo, pantalla, estado, jugador y rol | Jugada válida; puede generar un error al cancelar o desconectarse | DF2 |
+| `jugar_red()` | `server.py` | Conexión, archivo y pantalla | Nada; procesa y comunica la partida | DF1, DF3 |
+| `iniciar_servidor()` | `server.py` | Pantalla | Nada; abre el servidor y espera al cliente | Arquitectura de red |
+| `iniciar_cliente()` | `client.py` | IP y pantalla | Nada; envía jugadas y muestra resultados | Arquitectura de red |
 
-[Ver video explicativo del equipo](https://mailinternacionaledu-my.sharepoint.com/:v:/g/personal/jebalsecaba_uide_edu_ec/IQDjuqG1WgX_T4zvCW53mOB4AZ_jf8wegpp35otjB2dxw2U?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=AeDoNX)
+Diagramas originales: [DF1 – Partida](diseno/DF1_partida.rap), [DF2 – Validación](diseno/DF2_validacion.rap), [DF3 – Fin](diseno/DF3_fin.rap) y [Arquitectura](diseno/arquitectura.drawio).
 
-La consigna establece un máximo de cinco minutos y solicita explicar la traducción de los diagramas, ejecutar el menú, mostrar una jugada inválida y demostrar el fin de la partida. La duración, el contenido y los permisos de acceso del video deben comprobarse con el archivo original.
+## Cambios desde la Fase 3
+
+- Se incorporó el modo local completo, con el ciclo de ataque y defensa del DF1.
+- Se recuperaron las opciones I, C y D del diseño original y la validación del DF2.
+- Se añadió el empate del DF3. Para permitirlo, la partida tiene un máximo de veinte rondas, además de la meta de cinco puntos.
+- Se organizó el estado en un diccionario con una lista de puntuaciones, el turno y el número de rondas.
+- Se separaron las reglas de la interfaz. El servidor utiliza las mismas funciones de `game_logic.py` que el modo local.
+- Se simplificó la interfaz a un menú, una cancha estática, un marcador y un campo de entrada en Pygame. El puerto predeterminado es 5000, en lugar del 5555 del diagrama original.
+
+## Contenidos de Lógica de Programación
+
+Se aplican variables, tipos de datos, operadores, condicionales (`if`, `elif`, `else`), ciclos `while` y `for`, listas, diccionarios, tuplas y funciones con parámetros. No se definen clases propias ni se usan hilos, colas, funciones lambda o JSON. Las bibliotecas Pygame y socket permiten implementar la gráfica y la red; también se utilizan excepciones y `with` para manejar conexiones y cerrar recursos.
+
+## Ingeniería y Pensamiento Humano (HSE-101)
+
+El diseño busca facilitar la interacción del usuario mediante principios de percepción, atención, memoria y diseño centrado en el usuario, relacionados con el material de Human Systems Engineering de Arizona State University (ASU).
+
+| Elemento de la interfaz | Propósito |
+|---|---|
+| Paletas celeste y naranja | Diferenciar a los jugadores visualmente. |
+| Marcador grande y turno escrito | Facilitar la lectura y dirigir la atención. |
+| Instrucciones I/C/D visibles | Reducir la necesidad de memorizar opciones. |
+| Mensajes rojos de error y verdes de resultado, acompañados de texto | Dar retroalimentación clara sin depender solamente del color. |
+| Jugadas ocultas con asteriscos | Evitar revelar las decisiones al adversario antes de terminar la ronda. |
+| Menú de cuatro opciones | Facilitar la navegación mediante ratón o teclado. |
+
+Estas son decisiones de diseño; todavía no se ha realizado un estudio de usabilidad con usuarios reales.
+
+## Pruebas y demostración
+
+| Caso | Resultado esperado |
+|---|---|
+| `II` | Error de formato; se solicita otra jugada. |
+| `X` | Error de reglas; se solicita otra jugada. |
+| `i` | Jugada válida, convertida a mayúscula al aceptarse. |
+| Ataque I, defensa D | Punto para el atacante. |
+| Ataque C, defensa C | Pelota devuelta, sin punto. |
+| Marcador 5–0 o 0–5 | Victoria del jugador correspondiente. |
+| Marcador 0–0 tras 20 rondas | Empate. |
+| Dos instancias TCP | Ambos jugadores reciben el resultado del servidor. |
+
+La revisión de este ZIP comprobó la sintaxis de los cuatro archivos, la validación de formato y reglas, las victorias de ambos jugadores, el empate, la conservación del estado ante jugadas inválidas y el bloqueo de cambios al finalizar. También se completaron partidas locales con la interacción gráfica simulada y una partida con sockets TCP reales en localhost, incluyendo una jugada inválida del cliente y la sincronización de los resultados. No se verificó la interfaz gráfica real porque Pygame no estaba instalado en el entorno de revisión. Falta comprobar la conexión entre dos equipos físicos.
+
+## Video de avance
+
+[Ver video de avance](https://mailinternacionaledu-my.sharepoint.com/:v:/g/personal/jebalsecaba_uide_edu_ec/IQDoOWjk_2XnR4EV76-7P1XPAT4kaWXMntBqr1Ri84Su3TM?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=KDnrXg)
 
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia de código abierto MIT. El texto completo se encuentra en el archivo [`LICENSE`](LICENSE). Los recursos externos conservan sus respectivas licencias.
+El proyecto se distribuye bajo la licencia [MIT](LICENSE). Las bibliotecas externas mantienen sus propias licencias.
 
 ## Declaración de autoría
 
-El proyecto corresponde a Christopher Torres, Gabriel Condor y Jeremy Balseca. Los integrantes aportaron el diseño de la Fase 2, los archivos de código fuente para revisión, los diagramas y el video explicativo. El repositorio incorpora apoyo de herramientas de inteligencia artificial, según se detalla en los créditos. Los recursos de terceros se identifican en la sección siguiente.
-
-La declaración distingue las aportaciones documentadas del equipo de la asistencia recibida; no atribuye contribuciones individuales ni cambios que no estén confirmados.
+El proyecto corresponde a los tres integrantes. El equipo aportó el diseño original, los diagramas y el código previo. La adaptación a la versión actual contó con asistencia de IA, indicada a continuación. El equipo debe confirmar sus modificaciones manuales y la revisión final antes de entregar.
 
 ## Créditos
 
-| Recurso (código, librería, imagen…) | Autor o fuente | Dónde se usa | Licencia |
+| Recurso | Autor o fuente | Dónde se usa | Licencia |
 |---|---|---|---|
-| Python y módulos estándar (socket, threading y time) | [Python Software Foundation](https://www.python.org/) | `juego.py`, `server.py`, `client.py` y lógica general | PSF License |
-| Pygame | [Comunidad de Pygame](https://www.pygame.org/docs/) | `client.py`, interfaz gráfica y lectura del teclado | LGPL 2.1 |
-| Diagramas RAPTOR | Elaboración del equipo con RAPTOR | `diseno/DF1_partida.rap`, `DF2_validacion.rap` y `DF3_fin.rap` | MIT para los aportes propios; la herramienta no se distribuye |
-| Diagrama de arquitectura | Elaboración del equipo con [draw.io](https://www.diagrams.net/) | `diseno/arquitectura.drawio` | MIT para los aportes propios; la herramienta no se distribuye |
-| Elementos gráficos del juego | Figuras dibujadas mediante el código de Pygame | `client.py`, líneas 66–83 | MIT para el código propio; no se identificaron imágenes externas |
+| Python y socket | [Python Software Foundation](https://www.python.org/) | Código Python y comunicación TCP | PSF License |
+| Pygame | [Comunidad de Pygame](https://www.pygame.org/docs/) | Interfaz en `juego.py` | LGPL 2.1 |
+| Diagramas RAPTOR y arquitectura | Equipo, RAPTOR y draw.io | `diseno/` | MIT para los aportes propios |
 
 ### Uso de IA
 
-| Herramienta | Para qué la usamos | Qué revisamos o cambiamos nosotros |
+| Herramienta | Para qué se utilizó | Revisión y aportes del equipo |
 |---|---|---|
-| ChatGPT (OpenAI) | Apoyo en el borrador de Fase 3, revisión y simplificación de comentarios, organización de archivos y redacción del README. | El equipo proporcionó los archivos de código y diseño, subió los diagramas originales y agregó el enlace del video.|
-| Gemini / asistente de IA | Revisión del diseño y observaciones de la Fase 1, según la declaración del informe de Fase 2. | Según el informe, el equipo revisó la condición de victoria de cinco puntos, el alcance del modo local y las inconsistencias de los escenarios. |
+| ChatGPT (OpenAI) | Adaptación de la lógica por turnos, simplificación del código, interfaz Pygame, comunicación TCP, documentación y revisión. | El equipo facilitó el diseño, el código y el temario, solicitó los ajustes de la interfaz y añadió el enlace del video. No se han confirmado otras modificaciones manuales. |
+| Gemini / asistente de IA | Revisión del diseño según el informe de Fase 2. | Ajustes documentados en ese informe. |
