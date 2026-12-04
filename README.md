@@ -146,5 +146,5 @@ El proyecto corresponde a los tres integrantes. El equipo aportó el diseño ori
 
 | Herramienta | Para qué se utilizó | Revisión y aportes del equipo |
 |---|---|---|
-| ChatGPT (OpenAI) | Adaptación de la lógica por turnos, simplificación del código, interfaz Pygame, comunicación TCP, documentación y revisión. | El equipo facilitó el diseño, el código y el temario, solicitó los ajustes de la interfaz y añadió el enlace del video. No se han confirmado otras modificaciones manuales. |
+| ChatGPT (OpenAI) | Adaptación de la lógica por turnos, ayuda con documentación y revisión. | El equipo facilitó el diseño, el código y el temario, solicitó los ajustes de la interfaz y añadió el enlace del video.|
 | Gemini / asistente de IA | Revisión del diseño según el informe de Fase 2. | Ajustes documentados en ese informe. |
