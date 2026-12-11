@@ -10,8 +10,10 @@ def crear_estado():
 
 # DF2: comprueba el formato y las opciones permitidas.
 def validar_jugada(jugada):
-    if len(jugada) != 1:
-        return False, "Escribe una sola letra."
+    if not jugada.strip():
+        return False, "Entrada vacia. Escribe I, C o D."
+    if len(jugada) != 1 or not jugada.isalpha():
+        return False, "Escribe una sola letra: I, C o D."
     if jugada.upper() not in ["I", "C", "D"]:
         return False, "Solo se permite I, C o D."
     return True, "Jugada valida."
