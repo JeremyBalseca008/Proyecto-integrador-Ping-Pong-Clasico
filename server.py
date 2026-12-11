@@ -20,7 +20,7 @@ def pedir_movimiento(conexion, archivo, pantalla, estado, jugador, rol):
         mostrar_espera(pantalla, "Esperando al Jugador 2...", estado)
         linea = archivo.readline()
         if linea == "":
-            raise EOFError("Jugador desconectado.")
+            raise ConnectionError("El cliente se desconecto.")
         jugada = linea.rstrip("\r\n")
         valida, mensaje = validar_jugada(jugada)
         if valida:
@@ -63,5 +63,11 @@ def iniciar_servidor(pantalla):
             with conexion, conexion.makefile("r", encoding="utf-8") as archivo:
                 conexion.settimeout(180)
                 jugar_red(conexion, archivo, pantalla)
-    except (OSError, EOFError) as error:
-        mostrar_aviso(pantalla, "Conexion cerrada o cancelada.", color=ROJO)
+    except ConnectionError:
+        mostrar_aviso(pantalla, "El cliente se desconecto.", color=ROJO)
+    except EOFError:
+        mostrar_aviso(pantalla, "Partida cancelada.", color=ROJO)
+    except TimeoutError:
+        mostrar_aviso(pantalla, "Tiempo de espera agotado. Intenta de nuevo.", color=ROJO)
+    except (OSError, UnicodeError):
+        mostrar_aviso(pantalla, "Error de conexion. Revisa la red.", color=ROJO)
