@@ -1,4 +1,5 @@
 import pygame
+from ipaddress import IPv4Address
 from game_logic import crear_estado, validar_jugada, procesar_ronda, obtener_resultado
 
 # Colores para identificar jugadores y mensajes.
@@ -145,6 +146,7 @@ def mostrar_menu(pantalla):
     for i in range(4):
         botones.append(pygame.Rect(120, 115 + i * 65, 360, 48))
     reloj = pygame.time.Clock()
+    aviso = ""
     while True:
         pantalla.fill(GRIS)
         texto(pantalla, "PING PONG", 30, 42)
@@ -154,6 +156,7 @@ def mostrar_menu(pantalla):
             texto(pantalla, opciones[i], 125 + i * 65, 24, BLANCO)
         texto(pantalla, "Gana con 5 puntos. Maximo 20 rondas.", 405, 21)
         texto(pantalla, "Proyecto integrador - UIDE", 453, 20)
+        texto(pantalla, aviso, 480, 18, ROJO)
         pygame.display.flip()
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
@@ -161,8 +164,14 @@ def mostrar_menu(pantalla):
             if evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     return "4"
-                if evento.unicode in ["1", "2", "3", "4"]:
-                    return evento.unicode
+                if evento.unicode.isprintable() or evento.key == pygame.K_RETURN:
+                    try:
+                        opcion = int(evento.unicode)
+                        if opcion in [1, 2, 3, 4]:
+                            return str(opcion)
+                        aviso = "Elige una opcion del 1 al 4."
+                    except ValueError:
+                        aviso = "Escribe un numero del 1 al 4."
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 for i in range(4):
                     if botones[i].collidepoint(evento.pos):
@@ -181,6 +190,21 @@ def mostrar_espera(pantalla, mensaje, estado=None):
     pygame.display.flip()
 
 
+# Solicita una direccion IPv4 valida antes de conectar.
+def pedir_ip(pantalla):
+    aviso = ""
+    inicial = "127.0.0.1"
+    while True:
+        ip = pedir_texto(pantalla, "IP del servidor", inicial=inicial, aviso=aviso)
+        if ip is None:
+            return None
+        try:
+            return str(IPv4Address(ip.strip()))
+        except ValueError:
+            aviso = "Escribe una IP valida, ej. 192.168.1.10."
+            inicial = ip
+
+
 # Inicia Pygame y mantiene activo el menu principal.
 def main():
     pygame.init()
@@ -196,9 +220,9 @@ def main():
                 iniciar_servidor(pantalla)
             elif opcion == "3":
                 from client import iniciar_cliente
-                ip = pedir_texto(pantalla, "IP del servidor", inicial="127.0.0.1")
+                ip = pedir_ip(pantalla)
                 if ip is not None:
-                    iniciar_cliente(ip or "127.0.0.1", pantalla)
+                    iniciar_cliente(ip, pantalla)
             elif opcion == "4":
                 break
     finally:
