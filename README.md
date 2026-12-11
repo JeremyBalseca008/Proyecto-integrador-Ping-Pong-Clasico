@@ -1,4 +1,4 @@
-# Ping Pong clásico — Fase 4: Desarrollo
+# Ping Pong clásico — Fase 5: Pruebas y manejo de errores
 
 Proyecto integrador de primer nivel · Lógica de Programación · UIDE · Paralelo C
 
@@ -88,6 +88,14 @@ Diagramas originales: [DF1 – Partida](diseno/DF1_partida.rap), [DF2 – Valida
 - Se separaron las reglas de la interfaz. El servidor utiliza las mismas funciones de `game_logic.py` que el modo local.
 - Se simplificó la interfaz a un menú, una cancha estática, un marcador y un campo de entrada en Pygame. El puerto predeterminado es 5000, en lugar del 5555 del diagrama original.
 
+## Cambios de la Fase 5
+
+- Validación de opciones numéricas del menú mediante `try/except ValueError`.
+- Mensajes específicos para entradas vacías, formatos incorrectos y jugadas fuera de las reglas.
+- Validación de la dirección IPv4 antes de conectar.
+- Detección de la desconexión del cliente mediante lectura vacía y `except ConnectionError`; cierre ordenado de sockets.
+- Se mantienen las reglas, los controles, la interfaz y el puerto TCP de la Fase 4.
+
 ## Contenidos de Lógica de Programación
 
 Se aplican variables, tipos de datos, operadores, condicionales (`if`, `elif`, `else`), ciclos `while` y `for`, listas, diccionarios, tuplas y funciones con parámetros. No se definen clases propias ni se usan hilos, colas, funciones lambda o JSON. Las bibliotecas Pygame y socket permiten implementar la gráfica y la red; también se utilizan excepciones y `with` para manejar conexiones y cerrar recursos.
@@ -122,6 +130,14 @@ Estas son decisiones de diseño; todavía no se ha realizado un estudio de usabi
 
 La revisión de este ZIP comprobó la sintaxis de los cuatro archivos, la validación de formato y reglas, las victorias de ambos jugadores, el empate, la conservación del estado ante jugadas inválidas y el bloqueo de cambios al finalizar. También se completaron partidas locales con la interacción gráfica simulada y una partida con sockets TCP reales en localhost, incluyendo una jugada inválida del cliente y la sincronización de los resultados. No se verificó la interfaz gráfica real porque Pygame no estaba instalado en el entorno de revisión. Falta comprobar la conexión entre dos equipos físicos.
 
+### Comprobaciones de la Fase 5
+
+Se comprobaron victorias de ambos jugadores, empate, entradas inválidas, entrada vacía, menú inválido, salida del menú y validación de IP. Las funciones del menú se probaron con eventos Pygame simulados. La desconexión se comprobó con sockets TCP reales en localhost después de una ronda, sin excepciones sin manejar. Falta verificar la interfaz gráfica real y la partida entre las dos máquinas virtuales.
+
+## Video demostrativo final
+
+Pendiente de incorporar el enlace del video final del equipo.
+
 ## Video de avance
 
 [Ver video de avance](https://mailinternacionaledu-my.sharepoint.com/:v:/g/personal/jebalsecaba_uide_edu_ec/IQDoOWjk_2XnR4EV76-7P1XPAT4kaWXMntBqr1Ri84Su3TM?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=KDnrXg)
@@ -146,5 +162,5 @@ El proyecto corresponde a los tres integrantes. El equipo aportó el diseño ori
 
 | Herramienta | Para qué se utilizó | Revisión y aportes del equipo |
 |---|---|---|
-| ChatGPT (OpenAI) | Adaptación de la lógica por turnos, ayuda con documentación y revisión. | El equipo facilitó el diseño, el código y el temario, solicitó los ajustes de la interfaz y añadió el enlace del video.|
+| ChatGPT (OpenAI) | Adaptación de la lógica por turnos, ayuda con documentación y revisión; ajustes de validación y manejo de errores para la Fase 5. | El equipo facilitó el diseño, el código y el temario, solicitó los ajustes de la interfaz y añadió el enlace del video.|
 | Gemini / asistente de IA | Revisión del diseño según el informe de Fase 2. | Ajustes documentados en ese informe. |
