@@ -1,6 +1,7 @@
 import socket
+from ipaddress import IPv4Address
 from game_logic import crear_estado, validar_jugada, procesar_ronda, obtener_resultado
-from juego import pedir_jugada, mostrar_aviso, mostrar_espera, VERDE, ROJO
+from juego import pedir_jugada, mostrar_aviso, mostrar_espera, mostrar_sala, VERDE, ROJO
 
 
 # Envia mensajes de texto separados por saltos de linea.
@@ -50,6 +51,28 @@ def jugar_red(conexion, archivo, pantalla):
     mostrar_aviso(pantalla, resultado, estado, ataque, defensa, atacante, VERDE)
 
 
+def obtener_ip_local():
+    # Consultar la ruta predeterminada con UDP no envía ningún paquete.
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as ruta:
+            ruta.connect(("192.0.2.1", 5000))
+            ip = IPv4Address(ruta.getsockname()[0])
+            if not ip.is_loopback and not ip.is_unspecified:
+                return str(ip)
+    except OSError:
+        pass
+
+    # Una red aislada puede funcionar sin ruta predeterminada.
+    try:
+        for direccion in socket.gethostbyname_ex(socket.gethostname())[2]:
+            ip = IPv4Address(direccion)
+            if not ip.is_loopback and not ip.is_unspecified:
+                return str(ip)
+    except OSError:
+        pass
+    return None
+
+
 # Abre el servidor TCP en el puerto 5000 y espera un cliente.
 def iniciar_servidor(pantalla):
     try:
@@ -58,7 +81,7 @@ def iniciar_servidor(pantalla):
             servidor.bind(("0.0.0.0", 5000))
             servidor.listen(1)
             servidor.settimeout(120)
-            mostrar_espera(pantalla, "Esperando conexion (puerto 5000)...")
+            mostrar_sala(pantalla, obtener_ip_local())
             conexion, direccion = servidor.accept()
             with conexion, conexion.makefile("r", encoding="utf-8") as archivo:
                 conexion.settimeout(180)

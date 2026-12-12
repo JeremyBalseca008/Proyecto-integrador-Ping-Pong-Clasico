@@ -34,10 +34,10 @@ Si las zonas coinciden, la pelota es devuelta y nadie suma puntos. Si son difere
 ### Modo multijugador
 
 1. En el primer equipo, ejecutar `python juego.py` y elegir **Crear partida en red**.
-2. En el segundo equipo, ejecutar el mismo programa, elegir **Unirse a partida en red** e introducir la IP del primer equipo.
+2. En el segundo equipo, ejecutar el mismo programa, elegir **Unirse a partida en red** y reemplazar `127.0.0.1` por la IP que aparece en la pantalla de espera del primer equipo, sin añadir el puerto.
 3. Jugar usando los mismos controles del modo local. El servidor procesa las jugadas y envía el marcador y los resultados al cliente.
 
-Para probar en una sola computadora, abrir dos instancias y utilizar `127.0.0.1`. Para jugar en LAN, ambos equipos deben tener conectividad y permitir el puerto TCP 5000 en el cortafuegos. La IP se puede consultar con `ipconfig` en Windows o `hostname -I` en Linux. Utilizar una red de confianza.
+Para probar en una sola computadora, abrir dos instancias y utilizar `127.0.0.1`. Para jugar en LAN, ambos equipos deben tener conectividad y permitir el puerto TCP 5000 en el cortafuegos. Si no aparece la IP o hay varias conexiones activas, consulta la IPv4 de la red compartida con `ipconfig` en Windows o `hostname -I` en Linux. Utilizar una red de confianza.
 
 La ventana puede quedar sin responder durante una espera de red, ya que no se utilizan hilos. Los límites de espera son 120 segundos para aceptar una conexión, 10 para conectar y 180 para recibir datos.
 
