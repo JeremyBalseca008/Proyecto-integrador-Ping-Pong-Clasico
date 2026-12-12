@@ -179,6 +179,21 @@ def mostrar_menu(pantalla):
         reloj.tick(30)
 
 
+def mostrar_sala(pantalla, ip):
+    pantalla.fill(GRIS)
+    texto(pantalla, "Partida en red", 75, 32)
+    if ip:
+        texto(pantalla, "IP del servidor", 155, 24)
+        texto(pantalla, ip, 195, 40, VERDE)
+        texto(pantalla, 'En el otro equipo, elige "Unirse a partida en red"', 275, 20)
+        texto(pantalla, "e ingresa esta IP sin el puerto.", 305, 20)
+    else:
+        texto(pantalla, "No se pudo detectar la IP local.", 195, 24, ROJO)
+        texto(pantalla, "Consulta la IPv4 en los ajustes de red del equipo.", 250, 20)
+    texto(pantalla, "Esperando al Jugador 2 (puerto 5000)...", 385, 20)
+    pygame.display.flip()
+
+
 # Dibuja un mensaje antes de esperar datos por la red.
 def mostrar_espera(pantalla, mensaje, estado=None):
     if estado is None:
