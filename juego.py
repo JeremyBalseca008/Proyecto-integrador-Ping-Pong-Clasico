@@ -179,18 +179,38 @@ def mostrar_menu(pantalla):
         reloj.tick(30)
 
 
-def mostrar_sala(pantalla, ip):
+def cambiar_adaptador(indice, cantidad):
+    for evento in pygame.event.get():
+        if evento.type == pygame.QUIT:
+            raise SystemExit
+        if evento.type == pygame.KEYDOWN:
+            if evento.key == pygame.K_ESCAPE:
+                return None
+            if cantidad and evento.key == pygame.K_RIGHT:
+                indice = (indice + 1) % cantidad
+            if cantidad and evento.key == pygame.K_LEFT:
+                indice = (indice - 1) % cantidad
+    return indice
+
+
+def mostrar_sala(pantalla, adaptadores, indice):
     pantalla.fill(GRIS)
-    texto(pantalla, "Partida en red", 75, 32)
-    if ip:
-        texto(pantalla, "IP del servidor", 155, 24)
-        texto(pantalla, ip, 195, 40, VERDE)
-        texto(pantalla, 'En el otro equipo, elige "Unirse a partida en red"', 275, 20)
-        texto(pantalla, "e ingresa esta IP sin el puerto.", 305, 20)
+    texto(pantalla, "Partida en red", 50, 32)
+    if adaptadores:
+        nombre, ip = adaptadores[indice]
+        if len(nombre) > 36:
+            nombre = nombre[:22] + "..." + nombre[-11:]
+        texto(pantalla, f"Adaptador {indice + 1}/{len(adaptadores)} · {nombre}", 120, 18)
+        texto(pantalla, ip, 160, 40, VERDE)
+        if len(adaptadores) > 1:
+            texto(pantalla, "Flechas izquierda y derecha para cambiar de IP", 225, 19, AZUL)
+        texto(pantalla, "Elige la IP de la red que comparten ambos equipos.", 275, 19)
+        texto(pantalla, 'Ingresa esa IP en "Unirse a partida en red".', 305, 19)
     else:
         texto(pantalla, "No se pudo detectar la IP local.", 195, 24, ROJO)
         texto(pantalla, "Consulta la IPv4 en los ajustes de red del equipo.", 250, 20)
     texto(pantalla, "Esperando al Jugador 2 (puerto 5000)...", 385, 20)
+    texto(pantalla, "Esc para volver al menú", 440, 18)
     pygame.display.flip()
 
 

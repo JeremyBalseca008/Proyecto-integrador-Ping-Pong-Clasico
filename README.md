@@ -12,7 +12,7 @@ Ping Pong por turnos para dos jugadores, desarrollado en Python con una interfaz
 
 ## Cómo ejecutarlo
 
-Se necesita Python 3 y Pygame. Abrir la terminal en la carpeta del proyecto y ejecutar:
+Se necesita Python 3, Pygame y psutil. Abrir la terminal en la carpeta del proyecto y ejecutar:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -41,6 +41,14 @@ Para probar en una sola computadora, abrir dos instancias y utilizar `127.0.0.1`
 
 La ventana puede quedar sin responder durante una espera de red, ya que no se utilizan hilos. Los límites de espera son 120 segundos para aceptar una conexión, 10 para conectar y 180 para recibir datos.
 
+### VirtualBox con NAT y red interna
+
+En las dos máquinas virtuales del mismo anfitrión, abre **Configuración → Red**. Puedes conservar el adaptador 1 en **NAT**. Habilita el adaptador 2 en **Red interna**, con el mismo nombre de red en ambas máquinas y el cable conectado.
+
+Si la red interna no tiene DHCP, asigna direcciones distintas en la misma subred. Por ejemplo, usa `192.168.50.10` para el servidor y `192.168.50.11` para el cliente, con máscara `255.255.255.0` y sin puerta de enlace en ese adaptador. Elige una subred distinta de NAT.
+
+Al crear la partida, el juego prioriza las IPv4 privadas de adaptadores activos distintas de la IP de salida, que suele corresponder a NAT. El sistema invitado no indica de forma fiable el modo de VirtualBox. Usa las flechas izquierda y derecha para ver las demás IP y comprueba el nombre del adaptador con `ipconfig` o `ip -4 addr`. En el ejemplo, introduce `192.168.50.10` en el cliente. Las flechas solo cambian la dirección mostrada. El servidor escucha en todas las interfaces.
+
 ## Estructura del repositorio
 
 | Archivo | Qué hace |
@@ -50,7 +58,7 @@ La ventana puede quedar sin responder durante una espera de red, ya que no se ut
 | [`server.py`](server.py) | Servidor TCP que recibe jugadas y aplica las mismas funciones de lógica. |
 | [`client.py`](client.py) | Cliente TCP que envía jugadas y muestra resultados. |
 | [`diseno/`](diseno/) | Diagramas originales de RAPTOR y arquitectura de red. |
-| `requirements.txt` | Dependencia de Pygame. |
+| `requirements.txt` | Dependencias de Pygame y psutil. |
 | `.gitignore` | Archivos que Git debe ignorar. |
 | `LICENSE` | Licencia MIT. |
 
@@ -156,6 +164,7 @@ El proyecto corresponde a los tres integrantes. El equipo aportó el diseño ori
 |---|---|---|---|
 | Python y socket | [Python Software Foundation](https://www.python.org/) | Código Python y comunicación TCP | PSF License |
 | Pygame | [Comunidad de Pygame](https://www.pygame.org/docs/) | Interfaz en `juego.py` | LGPL 2.1 |
+| psutil | [Giampaolo Rodola](https://github.com/giampaolo/psutil) | Adaptadores activos en `server.py` | BSD-3-Clause |
 | Diagramas RAPTOR y arquitectura | Equipo, RAPTOR y draw.io | `diseno/` | MIT para los aportes propios |
 
 ### Uso de IA

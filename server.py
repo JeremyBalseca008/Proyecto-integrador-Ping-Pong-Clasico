@@ -1,7 +1,11 @@
 import socket
+from time import monotonic
 from ipaddress import IPv4Address
+
+import psutil
+
 from game_logic import crear_estado, validar_jugada, procesar_ronda, obtener_resultado
-from juego import pedir_jugada, mostrar_aviso, mostrar_espera, mostrar_sala, VERDE, ROJO
+from juego import pedir_jugada, mostrar_aviso, mostrar_espera, mostrar_sala, cambiar_adaptador, VERDE, ROJO
 
 
 # Envia mensajes de texto separados por saltos de linea.
@@ -51,26 +55,54 @@ def jugar_red(conexion, archivo, pantalla):
     mostrar_aviso(pantalla, resultado, estado, ataque, defensa, atacante, VERDE)
 
 
-def obtener_ip_local():
-    # Consultar la ruta predeterminada con UDP no envía ningún paquete.
+def ip_de_salida():
+    # Esta ruta suele usar NAT en VirtualBox. No se envían datos.
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as ruta:
             ruta.connect(("192.0.2.1", 5000))
-            ip = IPv4Address(ruta.getsockname()[0])
-            if not ip.is_loopback and not ip.is_unspecified:
-                return str(ip)
+            return ruta.getsockname()[0]
     except OSError:
-        pass
+        return None
 
-    # Una red aislada puede funcionar sin ruta predeterminada.
-    try:
-        for direccion in socket.gethostbyname_ex(socket.gethostname())[2]:
-            ip = IPv4Address(direccion)
-            if not ip.is_loopback and not ip.is_unspecified:
-                return str(ip)
-    except OSError:
-        pass
-    return None
+
+def adaptadores_ipv4():
+    salida = ip_de_salida()
+    estados = psutil.net_if_stats()
+    internos = []
+    otros = []
+    for nombre, direcciones in psutil.net_if_addrs().items():
+        if nombre not in estados or not estados[nombre].isup:
+            continue
+        for dato in direcciones:
+            if dato.family != socket.AF_INET:
+                continue
+            ip = IPv4Address(dato.address)
+            if ip.is_loopback or ip.is_unspecified or ip.is_multicast:
+                continue
+            # La red interna suele tener IP privada y carecer de puerta de enlace.
+            if ip.is_private and not ip.is_link_local and dato.address != salida:
+                internos.append((nombre, dato.address))
+            else:
+                otros.append((nombre, dato.address))
+    return internos + otros
+
+
+def esperar_cliente(servidor, pantalla):
+    adaptadores = adaptadores_ipv4()
+    indice = 0
+    limite = monotonic() + 120
+    servidor.settimeout(0.1)
+    while monotonic() < limite:
+        indice = cambiar_adaptador(indice, len(adaptadores))
+        if indice is None:
+            return None
+        mostrar_sala(pantalla, adaptadores, indice)
+        try:
+            conexion, _ = servidor.accept()
+            return conexion
+        except socket.timeout:
+            continue
+    raise TimeoutError
 
 
 # Abre el servidor TCP en el puerto 5000 y espera un cliente.
@@ -80,9 +112,9 @@ def iniciar_servidor(pantalla):
             servidor.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             servidor.bind(("0.0.0.0", 5000))
             servidor.listen(1)
-            servidor.settimeout(120)
-            mostrar_sala(pantalla, obtener_ip_local())
-            conexion, direccion = servidor.accept()
+            conexion = esperar_cliente(servidor, pantalla)
+            if conexion is None:
+                return
             with conexion, conexion.makefile("r", encoding="utf-8") as archivo:
                 conexion.settimeout(180)
                 jugar_red(conexion, archivo, pantalla)
