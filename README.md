@@ -144,7 +144,7 @@ Se comprobaron victorias de ambos jugadores, empate, entradas inválidas, entrad
 
 ## Video demostrativo final
 
-https://mailinternacionaledu-my.sharepoint.com/:f:/g/personal/jebalsecaba_uide_edu_ec/IgAYimwW_-NSTo5w9Il1IWVDAZuDTmfdble2O0w8WND6U2I?e=TRt3zd
+[https://mailinternacionaledu-my.sharepoint.com/:f:/g/personal/jebalsecaba_uide_edu_ec/IgAYimwW_-NSTo5w9Il1IWVDAZuDTmfdble2O0w8WND6U2I?e=TRt3zd](https://drive.google.com/file/d/1zwY_UJ53JJ4FBFKTeOHXJlxdW5FvrMG0/view?usp=sharing)
 
 ## Video de avance
 
